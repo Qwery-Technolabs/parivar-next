@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parivar — Your Samaj, together in one app</title>
+<meta name="description" content="Parivar is a private app for your Samaj: members, family tree, groups, Mandal savings, fundraising, blood donors, matrimony and events — in Gujarati and English.">
+<meta name="theme-color" content="#172f56">
+<meta property="og:title" content="Parivar — Your Samaj, together in one app">
+<meta property="og:description" content="Members, family tree, Mandal savings, fundraising, blood donors and events — in Gujarati and English.">
+<meta property="og:image" content="icon.svg">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- The app's own fonts: Geist (English), Noto Sans Gujarati, Noto Sans Devanagari (Hindi names). -->
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* Parivar brand — the app's values (src/app/globals.css); the logo is blue. */
+  :root {
+    --navy: #172f56;
+    --navy-soft: #30466a;
+    --navy-deep: #0e1f3b;
+    --blue: #1d4ed8;            /* logo */
+    --blue-hover: #1e40af;
+    --blue-soft: #e8effd;
+    --sky: #66aae1;
+    --orange: #f79812;          /* bars, dots, highlights */
+    --orange-strong: #b85d09;   /* filled with white text (AA) */
+    --orange-soft: #fdf1e3;
+    --ink: #041527;
+    --ink-gray: #475467;
+    --border: #d3d5d8;
+    --line: #c3c9d4;
+    --bg-gray: #e9eaf3;
+    --surface: #f5f6fa;
+    --green: #067647;
+    --green-soft: #ecfdf3;
+    --red: #b42318;
+    --red-soft: #fef3f2;
+    --radius: 16px;
+    --shadow-sm: 0 2px 8px rgba(23, 47, 86, .06);
+    --shadow: 0 18px 40px -12px rgba(23, 47, 86, .22);
+    --font: "Geist", "Noto Sans Gujarati", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: var(--font); color: var(--ink); background: #fff;
+    line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  /* Gujarati reads better with more line height. */
+  html[lang="gu"] body { line-height: 1.75; }
+  html[lang="gu"] h1, html[lang="gu"] h2 { line-height: 1.3; letter-spacing: 0; }
+  a { color: inherit; }
+  img, svg { display: block; }
+  .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+  @media (min-width: 640px) { .wrap { padding: 0 24px; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 0 22px; border-radius: 12px; border: 0; cursor: pointer;
+    font: 600 15px/1.2 var(--font); text-decoration: none; transition: background .15s, transform .15s, box-shadow .15s;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:focus-visible, a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+  .btn-primary { background: var(--orange-strong); color: #fff; box-shadow: 0 8px 20px -8px rgba(184, 93, 9, .7); }
+  .btn-primary:hover { background: #a8520b; }
+  .btn-ghost { background: rgba(255, 255, 255, .08); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+  .btn-ghost:hover { background: rgba(255, 255, 255, .16); }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+
+  /* ── Header ── */
+  header.top { position: sticky; top: 0; z-index: 30; background: rgba(14, 31, 59, .92); backdrop-filter: saturate(1.4) blur(10px); }
+  header.top .wrap { display: flex; align-items: center; gap: 16px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 700; font-size: 19px; letter-spacing: -.01em; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .nav { display: none; gap: 24px; margin-left: 28px; }
+  .nav a { color: rgba(255, 255, 255, .78); text-decoration: none; font-size: 14px; font-weight: 500; }
+  .nav a:hover { color: #fff; }
+  .top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .lang { display: inline-flex; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+  .lang button { border: 0; background: none; color: rgba(255, 255, 255, .75); cursor: pointer; font: 600 13px/1 var(--font); padding: 7px 10px; border-radius: 7px; min-height: 30px; }
+  .lang button[aria-pressed="true"] { background: #fff; color: var(--navy); }
+  header.top .btn { min-height: 38px; padding: 0 16px; font-size: 14px; display: none; }
+  .menu-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; }
+  .menu-btn svg { width: 22px; height: 22px; }
+  .mobile-nav { display: none; border-top: 1px solid rgba(255, 255, 255, .1); padding: 8px 16px 16px; }
+  .mobile-nav.open { display: grid; gap: 2px; }
+  .mobile-nav a { color: #fff; text-decoration: none; padding: 12px 4px; font-weight: 500; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  .mobile-nav .btn { margin-top: 12px; border-bottom: 0; }
+  @media (min-width: 640px) { header.top .btn { display: inline-flex; } }
+  @media (min-width: 960px) { .nav { display: flex; } .menu-btn, .mobile-nav, .mobile-nav.open { display: none; } }
+
+  /* ── Hero ── */
+  .hero {
+    position: relative; overflow: hidden; color: #fff;
+    background:
+      radial-gradient(800px 460px at 88% 0%, rgba(29, 78, 216, .45), transparent 62%),
+      radial-gradient(620px 380px at 70% 100%, rgba(247, 152, 18, .22), transparent 60%),
+      linear-gradient(180deg, var(--navy-deep), var(--navy));
+  }
+  .hero::before {
+    content: ""; position: absolute; inset: 0; opacity: .5; pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, .09) 1px, transparent 1px); background-size: 22px 22px;
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%);
+  }
+  .hero .wrap { position: relative; display: grid; gap: 56px; padding-top: 52px; padding-bottom: 80px; align-items: center; }
+  @media (min-width: 980px) { .hero .wrap { grid-template-columns: 1.05fr .95fr; padding-top: 84px; padding-bottom: 110px; } }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: #dbe6ff; font-size: 13px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+  .pill b { background: var(--orange); color: var(--navy-deep); border-radius: 999px; padding: 2px 8px; font-size: 11px; }
+  h1 { font-size: clamp(36px, 6.2vw, 64px); line-height: 1.05; margin: 20px 0 14px; letter-spacing: -.03em; font-weight: 800; }
+  h1 .hl { background: linear-gradient(90deg, #ffb547, var(--orange)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .lead { font-size: clamp(16px, 2vw, 19px); color: rgba(255, 255, 255, .8); max-width: 560px; margin: 0 0 30px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .hero-facts { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 32px; font-size: 14px; color: rgba(255, 255, 255, .78); list-style: none; padding: 0; }
+  .hero-facts li { display: inline-flex; align-items: center; gap: 8px; }
+  .hero-facts svg { width: 18px; height: 18px; color: var(--orange); }
+
+  /* Phones (pure CSS mock-ups of the app) */
+  .stage { position: relative; display: flex; justify-content: center; align-items: flex-end; min-height: 520px; }
+  .phone { position: relative; width: 268px; border-radius: 40px; padding: 11px; background: #0a1730; box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .6), inset 0 0 0 2px rgba(255, 255, 255, .1); }
+  .phone::before { content: ""; position: absolute; top: 18px; left: 50%; width: 72px; height: 18px; margin-left: -36px; border-radius: 12px; background: #0a1730; z-index: 2; }
+  .phone.front { z-index: 2; transform: rotate(-3deg); }
+  .phone.back { position: absolute; right: 2%; top: 0; width: 236px; transform: rotate(6deg); display: none; }
+  @media (min-width: 520px) { .phone.front { margin-right: 120px; } .phone.back { display: block; } }
+  @media (min-width: 980px) { .phone.front { margin-right: 140px; } }
+  .screen { border-radius: 30px; overflow: hidden; background: var(--surface); color: var(--ink); font-size: 12px; }
+  .scr-top { background: var(--navy); color: #fff; padding: 40px 14px 12px; }
+  .scr-row { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .scr-row img { width: 22px; height: 22px; border-radius: 6px; }
+  .scr-search { margin-top: 10px; background: rgba(255, 255, 255, .12); border-radius: 8px; padding: 7px 10px; color: rgba(255, 255, 255, .7); display: flex; gap: 6px; align-items: center; }
+  .scr-search svg { width: 13px; height: 13px; }
+  .chips { display: flex; gap: 5px; padding: 10px 10px 2px; flex-wrap: wrap; }
+  .chip { font-size: 10.5px; padding: 3px 8px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--border); color: var(--ink-gray); font-weight: 500; }
+  .chip.on { background: var(--orange-strong); box-shadow: none; color: #fff; }
+  .list { padding: 8px 10px 12px; display: grid; gap: 7px; }
+  .person { display: flex; align-items: center; gap: 9px; background: #fff; border-radius: 11px; padding: 8px 9px; box-shadow: var(--shadow-sm), inset 0 0 0 1px #e6e8ec; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; flex: none; }
+  .person b { display: block; font-size: 12px; font-weight: 600; color: var(--navy); line-height: 1.3; }
+  .person small { display: block; font-size: 10.5px; font-weight: 600; color: var(--orange-strong); line-height: 1.3; }
+  .person .bg { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--red); background: var(--red-soft); border-radius: 6px; padding: 2px 5px; }
+  .tabbar { display: flex; justify-content: space-around; background: #fff; border-top: 1px solid #e6e8ec; padding: 8px 4px 14px; }
+  .tabbar span { display: grid; justify-items: center; gap: 2px; font-size: 9px; color: var(--ink-gray); font-weight: 500; }
+  .tabbar span.on { color: var(--blue); }
+  .tabbar svg { width: 17px; height: 17px; }
+  .m-head { background: var(--blue); color: #fff; padding: 38px 14px 14px; }
+  .m-head small { opacity: .8; font-size: 10.5px; }
+  .m-head b { display: block; font-size: 22px; letter-spacing: -.02em; }
+  .m-body { padding: 10px; display: grid; gap: 7px; }
+  .m-row { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 8px; box-shadow: inset 0 0 0 1px #e6e8ec; }
+  .m-row b { font-size: 11.5px; color: var(--navy); }
+  .m-row .amt { margin-left: auto; font-weight: 700; color: var(--blue); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; font-size: 9.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; }
+  .tag.green { background: var(--green-soft); color: var(--green); }
+  .tag.amber { background: #fffaeb; color: #b54708; }
+  .bar { height: 7px; border-radius: 999px; background: var(--bg-gray); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--orange); border-radius: inherit; }
+  .float { position: absolute; z-index: 3; background: #fff; color: var(--ink); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 14px; font-size: 12px; display: none; align-items: center; gap: 10px; }
+  .float .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; }
+  .float .ic svg { width: 18px; height: 18px; }
+  .float b { display: block; font-size: 14px; }
+  .float.f1 { left: -4px; top: 70px; }
+  .float.f1 .ic { background: var(--orange-soft); color: var(--orange-strong); }
+  .float.f2 { right: 0; bottom: 36px; }
+  .float.f2 .ic { background: var(--red-soft); color: var(--red); }
+  @media (min-width: 1100px) { .float { display: flex; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .float.f1 { animation: bob 6s ease-in-out infinite; }
+    .float.f2 { animation: bob 7s ease-in-out -2s infinite; }
+    @keyframes bob { 50% { transform: translateY(-8px); } }
+  }
+
+  /* ── Sections ── */
+  section { padding: 80px 0; }
+  @media (min-width: 900px) { section { padding: 104px 0; } }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--blue); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  html[lang="gu"] .eyebrow { letter-spacing: 0; text-transform: none; font-size: 14px; }
+  .eyebrow::before { content: ""; width: 18px; height: 3px; border-radius: 3px; background: var(--orange); }
+  h2 { font-size: clamp(28px, 4.2vw, 44px); line-height: 1.12; margin: 12px 0 14px; color: var(--navy); letter-spacing: -.02em; font-weight: 800; }
+  .sub { color: var(--ink-gray); font-size: clamp(16px, 1.8vw, 18px); max-width: 660px; margin: 0; }
+  .center { text-align: center; }
+  .center .sub { margin: 0 auto; }
+  .alt { background: var(--surface); }
+
+  /* Trust strip */
+  .trust { border-bottom: 1px solid var(--border); background: #fff; }
+  .trust .wrap { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; padding-top: 26px; padding-bottom: 26px; }
+  @media (min-width: 860px) { .trust .wrap { grid-template-columns: repeat(4, 1fr); } }
+  .trust .it { display: flex; gap: 12px; align-items: center; }
+  .trust .ic { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); }
+  .trust .ic svg { width: 20px; height: 20px; }
+  .trust p { margin: 0; }
+  .trust b { display: block; font-size: 15px; color: var(--navy); line-height: 1.3; }
+  .trust span { font-size: 13px; color: var(--ink-gray); line-height: 1.4; display: block; }
+
+  /* Before / after */
+  .compare { display: grid; gap: 18px; margin-top: 44px; }
+  @media (min-width: 860px) { .compare { grid-template-columns: 1fr 1fr; } }
+  .col { border-radius: var(--radius); padding: 28px; }
+  .col h3 { margin: 0 0 16px; font-size: 18px; }
+  .col ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .col li { display: flex; gap: 12px; font-size: 15.5px; }
+  .col li svg { width: 20px; height: 20px; flex: none; margin-top: 3px; }
+  .col.before { background: #fff; box-shadow: inset 0 0 0 1px var(--border); }
+  .col.before h3, .col.before li { color: var(--ink-gray); }
+  .col.before li svg { color: #98a2b3; }
+  .col.after { background: var(--navy); color: #fff; }
+  .col.after li svg { color: var(--orange); }
+
+  /* Feature grid */
+  .grid { display: grid; gap: 16px; margin-top: 48px; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1000px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .card { position: relative; background: #fff; border-radius: var(--radius); padding: 26px; box-shadow: inset 0 0 0 1px var(--border); transition: box-shadow .2s, transform .2s; }
+  .card:hover { box-shadow: inset 0 0 0 1px transparent, var(--shadow); transform: translateY(-4px); }
+  .icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 18px; }
+  .icon svg { width: 24px; height: 24px; }
+  .i-orange { background: var(--orange-soft); color: var(--orange-strong); }
+  .i-navy { background: var(--bg-gray); color: var(--navy); }
+  .i-blue { background: var(--blue-soft); color: var(--blue); }
+  .i-red { background: var(--red-soft); color: var(--red); }
+  .card h3 { margin: 0 0 6px; font-size: 18px; color: var(--navy); }
+  .card p { margin: 0; color: var(--ink-gray); font-size: 15px; }
+
+  /* Split blocks */
+  .split { display: grid; gap: 48px; align-items: center; }
+  .split > * { min-width: 0; }
+  @media (min-width: 940px) { .split { grid-template-columns: 1fr 1fr; gap: 72px; } .split.rev > :first-child { order: 2; } }
+  .ticks { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; }
+  .ticks li { display: flex; gap: 12px; font-size: 16px; }
+  .ticks li::before {
+    content: ""; flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%;
+    background: var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 13px no-repeat;
+  }
+  .panel { background: #fff; border-radius: 22px; padding: 22px 14px; box-shadow: var(--shadow), inset 0 0 0 1px #e6e8ec; }
+  @media (min-width: 560px) { .panel { padding: 26px; } }
+
+  /* ── Family tree (classic connector tree: parents → children, couples side by side) ── */
+  .ft-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .ft-head b { font-size: 15px; color: var(--navy); }
+  .legend { display: flex; gap: 12px; font-size: 12px; color: var(--ink-gray); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; }
+  .ft { --gap: 22px; font-size: clamp(9.5px, 2.75vw, 12.5px); overflow-x: auto; padding-bottom: 4px; }
+  .ft ul { position: relative; display: flex; justify-content: center; margin: 0; padding: var(--gap) 0 0; list-style: none; }
+  .ft > ul { padding-top: 0; }
+  .ft li { position: relative; display: flex; flex-direction: column; align-items: center; padding: var(--gap) .35em 0; }
+  .ft > ul > li { padding-top: 0; }
+  .ft li::before, .ft li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: var(--gap); border-top: 2px solid var(--line); }
+  .ft li::after { right: auto; left: 50%; border-left: 2px solid var(--line); margin-left: -1px; }
+  .ft li:only-child::before, .ft li:only-child::after, .ft > ul > li::before, .ft > ul > li::after { display: none; }
+  .ft li:only-child { padding-top: 0; }
+  .ft li:first-child::before, .ft li:last-child::after { border: 0; }
+  .ft li:last-child::before { border-right: 2px solid var(--line); border-radius: 0 10px 0 0; margin-right: -1px; }
+  .ft li:first-child::after { border-radius: 10px 0 0 0; }
+  .ft ul ul::before { content: ""; position: absolute; top: 0; left: 50%; height: var(--gap); border-left: 2px solid var(--line); margin-left: -1px; }
+  /* The path from You to the person asked about, drawn in orange. */
+  .ft li.hot-l::before { border-color: var(--orange); }
+  .ft li.hot-r::after { border-color: var(--orange); }
+  .ft li.hot-v::after { border-left-color: var(--orange); }
+  .ft ul.hot-down::before { border-left-color: var(--orange); }
+  .couple { display: flex; align-items: center; gap: .3em; padding: .35em; border-radius: 1.2em; background: var(--surface); box-shadow: inset 0 0 0 1px #e6e8ec; }
+  .couple .heart { color: #e0567a; font-size: 1.1em; line-height: 1; }
+  .pn { width: 6.6em; padding: .7em .3em .6em; border-radius: 1em; background: #fff; text-align: center; box-shadow: inset 0 0 0 1px var(--border), var(--shadow-sm); }
+  .pn .av { width: 2.9em; height: 2.9em; margin: 0 auto .45em; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 1em; }
+  .pn b { display: block; font-size: 1em; color: var(--navy); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pn i { display: inline-block; margin-top: .3em; font-style: normal; font-size: .9em; font-weight: 600; color: var(--orange-strong); background: var(--orange-soft); padding: .05em .6em; border-radius: 999px; }
+  .pn.me { box-shadow: inset 0 0 0 2px var(--blue), 0 0 0 .4em var(--blue-soft); }
+  .pn.me i { color: var(--blue); background: var(--blue-soft); }
+  .pn.target { box-shadow: inset 0 0 0 2px var(--orange), 0 0 0 .4em var(--orange-soft); }
+  .pn.target i { background: var(--orange-strong); color: #fff; }
+  .couple .pn { box-shadow: inset 0 0 0 1px var(--border); }
+  .path { margin-top: 20px; padding: 14px; border-radius: 14px; background: var(--surface); }
+  .path p { margin: 0 0 10px; font-size: 13.5px; color: var(--ink-gray); }
+  .path p b { color: var(--navy); }
+  .steps-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .steps-row span { font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #fff; color: var(--navy); box-shadow: inset 0 0 0 1px var(--border); }
+  .steps-row span.me { background: var(--blue); color: #fff; box-shadow: none; }
+  .steps-row span.end { background: var(--orange-strong); color: #fff; box-shadow: none; }
+  .steps-row svg { width: 14px; height: 14px; color: var(--orange); flex: none; }
+
+  /* Ledger illustration */
+  .ledger { display: grid; gap: 10px; }
+  .ledger .hd { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 4px; flex-wrap: wrap; }
+  .ledger .hd small { display: block; font-size: 13px; color: var(--ink-gray); }
+  .ledger .hd b { font-size: 30px; color: var(--navy); letter-spacing: -.02em; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--bg-gray); }
+  .seg span { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 7px; color: var(--ink-gray); }
+  .seg span.on { background: var(--blue); color: #fff; }
+  .holder { display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 11px 12px; box-shadow: inset 0 0 0 1px var(--border); }
+  .holder b { font-size: 14px; color: var(--navy); display: block; line-height: 1.3; }
+  .holder .amt { margin-left: auto; font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .ledger .att { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-gray); margin-top: 8px; }
+
+  /* Privacy */
+  .dark { background: var(--navy); color: #fff; }
+  .dark h2 { color: #fff; }
+  .dark .sub { color: rgba(255, 255, 255, .78); }
+  .dark .eyebrow { color: #9dbcff; }
+  .privacy { display: grid; gap: 16px; margin-top: 44px; }
+  @media (min-width: 760px) { .privacy { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1040px) { .privacy { grid-template-columns: repeat(4, 1fr); } }
+  .pv { background: rgba(255, 255, 255, .06); border-radius: var(--radius); padding: 22px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+  .pv svg { width: 26px; height: 26px; color: var(--orange); margin-bottom: 14px; }
+  .pv h3 { margin: 0 0 6px; font-size: 17px; color: #fff; }
+  .pv p { margin: 0; font-size: 14.5px; color: rgba(255, 255, 255, .75); }
+
+  /* Steps */
+  .steps { display: grid; gap: 16px; margin-top: 48px; counter-reset: s; }
+  @media (min-width: 860px) { .steps { grid-template-columns: repeat(3, 1fr); } }
+  .step { position: relative; padding: 28px 26px; border-radius: var(--radius); background: #fff; box-shadow: inset 0 0 0 1px var(--border); }
+  .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 700; font-size: 17px; margin-bottom: 16px; }
+  .step h3 { margin: 0 0 6px; font-size: 18px; color: var(--navy); }
+  .step p { margin: 0; color: var(--ink-gray); font-size: 15px; }
+
+  /* FAQ */
+  .faq { max-width: 820px; margin: 44px auto 0; display: grid; gap: 10px; }
+  details { background: #fff; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border); }
+  details[open] { box-shadow: inset 0 0 0 1px var(--blue), var(--shadow-sm); }
+  summary { list-style: none; cursor: pointer; padding: 18px 56px 18px 20px; font-weight: 600; font-size: 16px; color: var(--navy); position: relative; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: ""; position: absolute; right: 20px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%;
+    background: var(--blue-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E") center / 12px no-repeat;
+    transition: transform .2s;
+  }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { margin: 0; padding: 0 20px 20px; color: var(--ink-gray); font-size: 15px; }
+
+  /* CTA */
+  .cta {
+    position: relative; overflow: hidden; border-radius: 28px; padding: 56px 24px; text-align: center; color: #fff;
+    background:
+      radial-gradient(520px 300px at 100% 0, rgba(247, 152, 18, .35), transparent 60%),
+      radial-gradient(520px 300px at 0 100%, rgba(29, 78, 216, .55), transparent 60%),
+      var(--navy);
+  }
+  .cta img { width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 18px; box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .5); }
+  .cta h2 { color: #fff; }
+  .cta .sub { color: rgba(255, 255, 255, .82); margin: 0 auto 30px; }
+  .cta .cta-row { justify-content: center; }
+
+  footer { padding: 36px 0 44px; color: var(--ink-gray); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 24px; justify-content: space-between; align-items: center; }
+  footer .brand { color: var(--navy); font-size: 17px; }
+  footer .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  footer a.dev { color: var(--blue); font-weight: 600; text-decoration: none; }
+  footer a.dev:hover { text-decoration: underline; }
+
+  /* Reveal on scroll (only when JS runs and motion is fine) */
+  .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+  .js .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .js .reveal { opacity: 1; transform: none; transition: none; }
+    .btn, .card { transition: none; }
+    .btn:hover, .card:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon.svg" alt="" width="34" height="34"><span data-gu="પરિવાર">Parivar</span></a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#features" data-gu="સુવિધાઓ">Features</a>
+      <a href="#family" data-gu="વંશવૃક્ષ">Family tree</a>
+      <a href="#money" data-gu="મંડળ અને ફાળો">Mandal &amp; funds</a>
+      <a href="#privacy" data-gu="ગોપનીયતા">Privacy</a>
+      <a href="#faq" data-gu="પ્રશ્નો">FAQ</a>
+    </nav>
+    <div class="top-right">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="gu" aria-pressed="false">ગુજરાતી</button>
+      </div>
+      <a class="btn btn-primary" href="https://parivar-lake.vercel.app/install" data-gu="પરિવાર મેળવો">Get Parivar</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav">
+        <span class="sr-only">Menu</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Sections">
+    <a href="#features" data-gu="સુવિધાઓ">Features</a>
+    <a href="#family" data-gu="વંશવૃક્ષ">Family tree</a>
+    <a href="#money" data-gu="મંડળ અને ફાળો">Mandal &amp; funds</a>
+    <a href="#privacy" data-gu="ગોપનીયતા">Privacy</a>
+    <a href="#faq" data-gu="પ્રશ્નો">FAQ</a>
+    <a class="btn btn-primary" href="https://parivar-lake.vercel.app/install" data-gu="પરિવાર મેળવો">Get Parivar</a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- ── Hero ── -->
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <span class="pill"><b data-gu="નવું">New</b><span data-gu="દરેક સમાજ, મંડળ અને પરિવાર માટે">For every Samaj, Mandal and family</span></span>
+        <h1 data-gu="આપણો સમાજ, <span class=&quot;hl&quot;>એક સાથે</span> એક એપમાં.">Your Samaj, <span class="hl">together</span> in one app.</h1>
+        <p class="lead" data-gu="પરિવારજનો, વંશવૃક્ષ, જૂથો, મંડળ બચત, ફંડ ફાળો, રક્તદાતા અને કાર્યક્રમો — બધું એક જ ખાનગી એપમાં, ગુજરાતી અને અંગ્રેજીમાં, દરેક ફોન પર.">Members, family trees, groups, savings Mandals, fundraisers, blood donors and events — all in one private app, in Gujarati and English, on every phone.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#contact">
+            <span data-gu="તમારા સમાજ માટે શરૂ કરો">Get Parivar for your Samaj</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#features" data-gu="શું શું કરી શકે છે">See what it does</a>
+        </div>
+        <ul class="hero-facts">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span data-gu="ફક્ત સભ્યો માટે">Private to your members</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg><span>ગુજરાતી + English</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg><span data-gu="એપ સ્ટોર વગર ઇન્સ્ટોલ">Installs without an app store</span></li>
+        </ul>
+      </div>
+
+      <div class="stage" aria-hidden="true">
+        <div class="float f1">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/></svg></span>
+          <div><span data-gu="તમારો સંબંધ">Your relation</span><b>કાકા (કુટુંબી)</b></div>
+        </div>
+        <div class="float f2">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg></span>
+          <div><span data-gu="O+ રક્તદાતા">O+ donors</span><b data-gu="૩ નજીકમાં">3 nearby</b></div>
+        </div>
+
+        <div class="phone front">
+          <div class="screen">
+            <div class="scr-top">
+              <div class="scr-row"><img src="icon.svg" alt="">પરિવારજનો</div>
+              <div class="scr-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>નામ અથવા ફોનથી શોધો</div>
+            </div>
+            <div class="chips"><span class="chip on">મારાં સગાં</span><span class="chip">કાકા</span><span class="chip">O+</span></div>
+            <div class="list">
+              <div class="person"><span class="avatar" style="background:#172f56">ર</span><div><b>રમેશભાઈ વી. પટેલ</b><small>કાકા (કુટુંબી)</small></div><span class="bg">B+</span></div>
+              <div class="person"><span class="avatar" style="background:#b85d09">કિ</span><div><b>કિરણબેન એમ. પટેલ</b><small>ફોઈ</small></div><span class="bg">O+</span></div>
+              <div class="person"><span class="avatar" style="background:#1d4ed8">જ</span><div><b>જય એસ. પટેલ</b><small>ભત્રીજો</small></div><span class="bg">A+</span></div>
+              <div class="person"><span class="avatar" style="background:#30466a">સુ</span><div><b>સુનીલભાઈ પી. પટેલ</b><small>ભાઈ (કુટુંબી)</small></div><span class="bg">O+</span></div>
+            </div>
+            <div class="tabbar">
+              <span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>સભ્યો</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/></svg>વૃક્ષ</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>જૂથો</span>
+              <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>કેલેન્ડર</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="phone back">
+          <div class="screen">
+            <div class="m-head"><small>મંડળ બચત · ૪ મીટિંગો</small><b>₹21,000</b><small>ખજાનચી પાસે ₹18,000</small></div>
+            <div class="m-body">
+              <div class="m-row"><span class="avatar" style="background:#172f56;width:26px;height:26px;font-size:11px">હ</span><div><b>હરેશભાઈ</b><br><span class="tag green">ખજાનચી</span></div><span class="amt">₹18,000</span></div>
+              <div class="m-row"><span class="avatar" style="background:#b85d09;width:26px;height:26px;font-size:11px">જ</span><div><b>જયેશભાઈ</b><br><span class="tag amber">સોંપવાના બાકી</span></div><span class="amt">₹3,000</span></div>
+              <div class="m-row" style="display:block"><b>હાજરી</b><div class="bar" style="margin-top:6px"><i style="width:74%"></i></div></div>
+              <div class="m-row" style="display:block"><b>બાકી હપ્તા</b><div class="bar" style="margin-top:6px"><i style="width:22%;background:#1d4ed8"></i></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Trust strip ── -->
+  <div class="trust">
+    <div class="wrap">
+      <div class="it"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg></span><p><b>ગુજરાતી + English</b><span data-gu="નામ ગુજરાતી કે હિન્દી લિપિમાં પણ">Names in Gujarati or Hindi script too</span></p></div>
+      <div class="it"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span><p><b data-gu="દરેક ફોન પર">Any phone</b><span data-gu="Android અને iPhone, બ્રાઉઝરથી ઇન્સ્ટોલ">Android and iPhone, install from the browser</span></p></div>
+      <div class="it"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><p><b data-gu="તરત સૂચનાઓ">Instant notifications</b><span data-gu="મીટિંગ, ફાળો અને જાહેરાતો">Meetings, payments and notices</span></p></div>
+      <div class="it"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span><p><b data-gu="ભૂમિકા અને ગોપનીયતા">Roles &amp; privacy</b><span data-gu="દરેકને જરૂર પૂરતું જ દેખાય">Everyone sees only what they should</span></p></div>
+    </div>
+  </div>
+
+  <!-- ── Before / after ── -->
+  <section>
+    <div class="wrap">
+      <div class="center reveal">
+        <span class="eyebrow" data-gu="શા માટે પરિવાર">Why Parivar</span>
+        <h2 data-gu="દસ WhatsApp ગ્રુપ અને એક ચોપડાને બદલે — એક એપ">One app instead of ten WhatsApp groups and a notebook</h2>
+        <p class="sub" data-gu="ગુજરાતી સમાજ જે રીતે ખરેખર ચાલે છે — પરિવારો, મંડળો, ફાળો અને મેળાવડા — એ જ રીતે બનાવેલું.">Built for how Gujarati communities actually run — families, Mandals, donations and get-togethers.</p>
+      </div>
+      <div class="compare">
+        <div class="col before reveal">
+          <h3 data-gu="અત્યારે">Today</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-gu="ફોન નંબર અલગ અલગ ગ્રુપ અને ડાયરીઓમાં વેરવિખેર">Phone numbers scattered across groups and diaries</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-gu="મંડળનો હિસાબ એક વ્યક્તિના ચોપડામાં">Mandal accounts in one person's notebook</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-gu="કોની પાસે કેટલા પૈસા છે — કોઈને ખબર નથી">Nobody is sure who is holding how much money</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-gu="જરૂર પડે ત્યારે રક્તદાતા શોધવામાં કલાકો">Hours of calls to find a blood donor</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-gu="નવી પેઢીને દૂરના સગાં ઓળખાતા નથી">The young generation doesn't know distant relatives</span></li>
+          </ul>
+        </div>
+        <div class="col after reveal">
+          <h3 data-gu="પરિવાર સાથે">With Parivar</h3>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-gu="બધા સભ્યો એક જ જગ્યાએ, શોધો અને ફિલ્ટર કરો">Every member in one place, searchable and filterable</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-gu="દરેક મીટિંગની હાજરી અને હપ્તા, બધાને દેખાય">Attendance and installments for every Mandal day, open to all</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-gu="કોની પાસે કેટલા છે અને ખજાનચીને શું સોંપાયું — સ્પષ્ટ">Who holds what, and what reached the treasurer</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-gu="બ્લડ ગ્રુપથી રક્તદાતા સેકન્ડોમાં">Matching blood donors in seconds</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-gu="વંશવૃક્ષ બતાવે કોણ તમારા શું થાય">A family tree that shows how everyone is related</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Features ── -->
+  <section id="features" class="alt">
+    <div class="wrap">
+      <div class="center reveal">
+        <span class="eyebrow" data-gu="સુવિધાઓ">Features</span>
+        <h2 data-gu="સમાજને જોઈએ એ બધું">Everything a Samaj needs</h2>
+        <p class="sub" data-gu="નાના પરિવારથી લઈને મોટા સમાજ સુધી — દરેક ભાગ એક બીજા સાથે જોડાયેલો.">From one family to a whole Samaj — every part connected to the others.</p>
+      </div>
+      <div class="grid">
+        <article class="card reveal">
+          <div class="icon i-navy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <h3 data-gu="પરિવારજનો">Member directory</h3>
+          <p data-gu="ફોન, મૂળ ગામ, હાલનું શહેર, જ્ઞાતિ, બ્લડ ગ્રુપ અને ઉંમર સાથે દરેક સભ્ય. અટક, ગામ કે સંબંધથી શોધો.">Every member with phone, native village, city, caste, blood group and age. Search by surname, place or relation.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon i-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/></svg></div>
+          <h3 data-gu="વંશવૃક્ષ">Family tree</h3>
+          <p data-gu="માતા-પિતા, પતિ/પત્ની અને સંતાન ઉમેરો. પેઢીઓ જુઓ અને જાણો કોણ તમારા કાકા, ફોઈ, મામા કે માસી થાય.">Add parents, spouse and children. See the generations — and who is your kaka, foi, mama or masi.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon i-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/></svg></div>
+          <h3 data-gu="મંડળ બચત">Mandal savings</h3>
+          <p data-gu="મીટિંગ, હાજરી અને દરેક સભ્યનો હપ્તો. બાકી રકમ, પૈસા કોની પાસે છે અને ખજાનચીને શું મળ્યું.">Schedules, attendance and each member's installment. Pending dues, who holds the money and what reached the treasurer.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon i-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></svg></div>
+          <h3 data-gu="ફંડ ફાળો">Fundraising</h3>
+          <p data-gu="આવક અને ખર્ચ એક જ સ્પષ્ટ હિસાબમાં, PDF સ્ટેટમેન્ટ અને બધા સાથે શેર થાય એવી લિંક.">Contributions and expenses in one clear ledger, with PDF statements and a link to share with everyone.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon i-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg></div>
+          <h3 data-gu="રક્તદાતા">Blood donors</h3>
+          <p data-gu="જરૂર પડે ત્યારે બ્લડ ગ્રુપ અને સુસંગતતા પ્રમાણે રક્તદાતા તરત શોધો.">Find a matching donor in seconds — by blood group and compatibility — when every minute counts.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon i-navy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <h3 data-gu="જૂથો અને ચર્ચા">Groups &amp; chat</h3>
+          <p data-gu="કમિટી, યુવા મંડળ અને મહિલા મંડળ — દરેકનું પોતાનું જૂથ, ચર્ચા અને જાહેરાતો.">Committees, youth and women's wings each get their own group, discussion and notices.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon i-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></div>
+          <h3 data-gu="લગ્ન સંબંધ">Matrimony</h3>
+          <p data-gu="પોતાના જ સમાજમાંથી યોગ્ય પ્રોફાઇલ, પરિવારની માહિતી ફક્ત સભ્યોને જ દેખાય.">Suitable profiles from within your own community, with family details only members can see.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon i-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+          <h3 data-gu="કેલેન્ડર અને મીટિંગો">Events &amp; meetings</h3>
+          <p data-gu="પ્રસંગો, મીટિંગો અને મંડળના દિવસો માટે એક જ કેલેન્ડર — દરેકના ફોન પર યાદ અપાવે.">One shared calendar for functions, meetings and Mandal days — with reminders on everyone's phone.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon i-navy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
+          <h3 data-gu="નજીકનાં ઘર">Nearby homes</h3>
+          <p data-gu="નકશા પર સભ્યોનાં ઘર. તમારી નજીક કોણ રહે છે તે જુઓ અને એક ટૅપમાં રસ્તો મેળવો.">Members' homes on a map. See who lives near you and get directions in one tap.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Family tree ── -->
+  <section id="family">
+    <div class="wrap split">
+      <div class="reveal">
+        <span class="eyebrow" data-gu="વંશવૃક્ષ અને સંબંધ">Family tree &amp; relations</span>
+        <h2 data-gu="કોણ તમારા શું થાય — હવે ચોક્કસ ખબર">Know exactly how everyone is related</h2>
+        <p class="sub" data-gu="થોડા સગાં જોડો, બાકીનું પરિવાર જાતે ગણી લે — નજીકના અને દૂરના, તમારા પરિવારના જ શબ્દોમાં.">Link a few relatives and Parivar works out the rest — near and distant — in the words your family uses.</p>
+        <ul class="ticks">
+          <li data-gu="મોટા પરિવારમાં પણ પેઢીઓ એક નજરમાં">Generations at a glance, even for large families</li>
+          <li data-gu="સંબંધનાં નામ ગુજરાતીમાં: કાકા, ફોઈ, મામા, માસી, ભત્રીજો…">Relation names in Gujarati: કાકા, ફોઈ, મામા, માસી, ભત્રીજો…</li>
+          <li data-gu="યાદીમાં ફક્ત &quot;મારાં સગાં&quot; — કે બીજા કોઈનાં — જુઓ">Filter the list to "my relatives" — or anyone else's</li>
+          <li data-gu="ફોન વગરના વડીલો અને બાળકો પણ વૃક્ષમાં ઉમેરી શકાય">Elders and children without a phone can be added too</li>
+        </ul>
+      </div>
+
+      <div class="panel reveal" role="img" aria-label="A sample family tree: grandparents, their three children, and the grandchildren, with the path from you to your cousin highlighted.">
+        <div class="ft-head" aria-hidden="true">
+          <b data-gu="પટેલ પરિવાર · ૩ પેઢી">Patel family · 3 generations</b>
+          <div class="legend"><span><i style="background:var(--blue)"></i><span data-gu="તમે">You</span></span><span><i style="background:var(--orange)"></i><span data-gu="સંબંધનો રસ્તો">Relation path</span></span></div>
+        </div>
+        <div class="ft" aria-hidden="true">
+          <ul>
+            <li>
+              <div class="couple">
+                <div class="pn"><span class="av" style="background:#30466a">ગો</span><b data-gu="ગોવિંદભાઈ">Govindbhai</b><i>દાદા</i></div>
+                <span class="heart">♥</span>
+                <div class="pn"><span class="av" style="background:#b85d09">શા</span><b data-gu="શાંતાબેન">Shantaben</b><i>દાદી</i></div>
+              </div>
+              <ul class="hot-down">
+                <li class="hot-r">
+                  <div class="couple">
+                    <div class="pn"><span class="av" style="background:#172f56">મ</span><b data-gu="મહેન્દ્રભાઈ">Mahendrabhai</b><i>પિતા</i></div>
+                    <span class="heart">♥</span>
+                    <div class="pn"><span class="av" style="background:#b85d09">સ</span><b data-gu="સરલાબેન">Sarlaben</b><i>માતા</i></div>
+                  </div>
+                  <ul class="hot-down">
+                    <li class="hot-v"><div class="pn me"><span class="av" style="background:#1d4ed8">✓</span><b data-gu="તમે">You</b><i data-gu="તમે">you</i></div></li>
+                    <li><div class="pn"><span class="av" style="background:#30466a">નિ</span><b data-gu="નિરવ">Nirav</b><i>ભાઈ</i></div></li>
+                  </ul>
+                </li>
+                <li class="hot-l hot-v">
+                  <div class="pn"><span class="av" style="background:#172f56">ર</span><b data-gu="રમેશભાઈ">Rameshbhai</b><i>કાકા</i></div>
+                  <ul class="hot-down">
+                    <li><div class="pn target"><span class="av" style="background:#30466a">પા</span><b data-gu="પાર્થ">Parth</b><i>પિતરાઈ</i></div></li>
+                  </ul>
+                </li>
+                <li>
+                  <div class="pn"><span class="av" style="background:#b85d09">કિ</span><b data-gu="કિરણબેન">Kiranben</b><i>ફોઈ</i></div>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+        <div class="path" aria-hidden="true">
+          <p data-gu="<b>પાર્થ</b> તમારા શું થાય? પરિવાર રસ્તો બતાવે:"><b>How is Parth related to you?</b> Parivar shows the way:</p>
+          <div class="steps-row">
+            <span class="me" data-gu="તમે">You</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>પિતા</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>દાદા</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>કાકા</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span class="end" data-gu="પાર્થ = પિતરાઈ ભાઈ">Parth = પિતરાઈ ભાઈ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Money ── -->
+  <section id="money" class="alt">
+    <div class="wrap split rev">
+      <div class="reveal">
+        <span class="eyebrow" data-gu="મંડળ અને ફંડ ફાળો">Mandal &amp; fundraising</span>
+        <h2 data-gu="દરેક રૂપિયાનો હિસાબ">Every rupee accounted for</h2>
+        <p class="sub" data-gu="પૈસા ભેગા કરો, નોંધો અને સોંપો — સ્પષ્ટ રીતે, જેથી કમિટી અને સભ્યો એક જ આંકડા જુએ.">Collect, record and hand over money with a clear trail — so the committee and members see the same numbers.</p>
+        <ul class="ticks">
+          <li data-gu="હાજરી અને હપ્તા સાથે મંડળની દરેક મીટિંગ">Every Mandal day with attendance and installments</li>
+          <li data-gu="પૈસા કોની પાસે છે અને ખજાનચીને શું સોંપાયું">Who is holding the money, and what has reached the treasurer</li>
+          <li data-gu="દરેક સભ્યની બાકી રકમ, મીટિંગ પહેલાં">Each member's pending dues before every meeting</li>
+          <li data-gu="બિલ સાથે ખર્ચ, અને કોને પૈસા પાછા આપવાના">Expenses with bills, and who must be paid back</li>
+          <li data-gu="બધા સાથે શેર કરવા PDF સ્ટેટમેન્ટ">PDF statements to share with everyone</li>
+        </ul>
+      </div>
+      <div class="panel ledger reveal" aria-hidden="true">
+        <div class="hd">
+          <div><small data-gu="કુલ જમા · ૪ મીટિંગો">Collected · 4 meetings</small><b>₹21,000</b></div>
+          <div class="seg"><span class="on" data-gu="આવક">Income</span><span data-gu="ખર્ચ">Expense</span></div>
+        </div>
+        <div class="holder"><span class="avatar" style="background:#172f56">હ</span><div><b data-gu="હરેશભાઈ">Hareshbhai</b><span class="tag green" data-gu="ખજાનચી">Treasurer</span></div><span class="amt">₹18,000</span></div>
+        <div class="holder"><span class="avatar" style="background:#b85d09">જ</span><div><b data-gu="જયેશભાઈ">Jayeshbhai</b><span class="tag amber" data-gu="સોંપવાના બાકી">Not handed over</span></div><span class="amt">₹3,000</span></div>
+        <div class="att"><span data-gu="આ મહિનાની હાજરી">This month's attendance</span><b style="color:#172f56">74%</b></div>
+        <div class="bar"><i style="width:74%"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Privacy ── -->
+  <section id="privacy" class="dark">
+    <div class="wrap">
+      <div class="center reveal">
+        <span class="eyebrow" data-gu="ગોપનીયતા">Privacy</span>
+        <h2 data-gu="તમારા સમાજની માહિતી, તમારા સમાજ પૂરતી">Your community's data stays in your community</h2>
+        <p class="sub" data-gu="જાહેર સોશિયલ મીડિયા નહીં — ફક્ત સભ્યો માટેની ખાનગી એપ.">Not public social media — a private app for members only.</p>
+      </div>
+      <div class="privacy">
+        <div class="pv reveal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <h3 data-gu="ફક્ત સભ્યો">Members only</h3>
+          <p data-gu="લૉગ ઇન કરેલા સભ્યો જ સમાજની માહિતી જોઈ શકે.">Only signed-in members can see your community's details.</p>
+        </div>
+        <div class="pv reveal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/><path d="m2 2 20 20"/></svg>
+          <h3 data-gu="મહિલાઓના નંબર સુરક્ષિત">Women's numbers protected</h3>
+          <p data-gu="બહેનોના ફોન નંબર ફક્ત મંજૂરી ધરાવતા લોકોને જ દેખાય.">Women's phone numbers are shown only to those who are allowed.</p>
+        </div>
+        <div class="pv reveal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
+          <h3 data-gu="ભૂમિકા પ્રમાણે અધિકાર">Roles for every job</h3>
+          <p data-gu="એડમિન, વ્યવસ્થાપક, ખજાનચી અને સભ્ય — દરેકને જરૂર પૂરતું જ.">Admin, administrator, treasurer and member — each can do just what they need.</p>
+        </div>
+        <div class="pv reveal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>
+          <h3 data-gu="પ્રવૃત્તિ લોગ">Activity log</h3>
+          <p data-gu="કોણે ક્યારે શું બદલ્યું — દરેક ફેરફારની નોંધ.">Every change is recorded: who changed what, and when.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Steps ── -->
+  <section id="start">
+    <div class="wrap">
+      <div class="center reveal">
+        <span class="eyebrow" data-gu="શરૂઆત">Get started</span>
+        <h2 data-gu="ત્રણ પગલાંમાં તમારો સમાજ ઑનલાઇન">Your Samaj online in three steps</h2>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><h3 data-gu="તમારો સમાજ સેટ કરો">Set up your Samaj</h3><p data-gu="તમારા સમાજનું નામ, લોગો અને ભાષા.">Your Samaj's name, logo and language.</p></div>
+        <div class="step reveal"><h3 data-gu="સભ્યોને આમંત્રણ">Invite members</h3><p data-gu="સભ્યો પોતાના ફોન નંબરથી લૉગ ઇન કરે અને પોતાનો પરિવાર ઉમેરે.">Members sign in with their phone number and add their own family.</p></div>
+        <div class="step reveal"><h3 data-gu="બધું એક જગ્યાએથી ચલાવો">Run everything in one place</h3><p data-gu="જૂથો, મંડળ, ફંડ ફાળો અને કાર્યક્રમો — એક જ એપમાંથી.">Groups, Mandals, fundraisers and events — from the same app.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FAQ ── -->
+  <section id="faq" class="alt">
+    <div class="wrap">
+      <div class="center reveal">
+        <span class="eyebrow" data-gu="પ્રશ્નો">FAQ</span>
+        <h2 data-gu="સામાન્ય પ્રશ્નો">Common questions</h2>
+      </div>
+      <div class="faq">
+        <details class="reveal">
+          <summary data-gu="શું Play Store કે App Store માંથી ડાઉનલોડ કરવી પડે?">Do members need to download it from an app store?</summary>
+          <p data-gu="ના. લિંક ખોલો અને હોમ સ્ક્રીન પર ઉમેરો — Android અને iPhone બંને પર એપની જેમ ચાલે છે.">No. Open the link and add it to the home screen — it works like an app on both Android and iPhone.</p>
+        </details>
+        <details class="reveal">
+          <summary data-gu="શું આખી એપ ગુજરાતીમાં છે?">Is the whole app in Gujarati?</summary>
+          <p data-gu="હા. દરેક સભ્ય ગુજરાતી કે અંગ્રેજી પસંદ કરી શકે. નામ અંગ્રેજીમાં લખો તો ગુજરાતી (કે હિન્દી) લિપિમાં આપોઆપ બને છે.">Yes. Each member chooses Gujarati or English. Names typed in English are written in Gujarati (or Hindi) script automatically.</p>
+        </details>
+        <details class="reveal">
+          <summary data-gu="જેમની પાસે ફોન નથી તેમનું શું?">What about family members without a phone?</summary>
+          <p data-gu="વડીલો અને બાળકોને વંશવૃક્ષમાં ઉમેરી શકાય. પછીથી ફોન નંબર ઉમેરો એટલે તેઓ પણ લૉગ ઇન કરી શકે.">Elders and children can be added to the family tree. Add a phone number later and they can sign in too.</p>
+        </details>
+        <details class="reveal">
+          <summary data-gu="મંડળનો હિસાબ કેવી રીતે રહે છે?">How are Mandal accounts kept?</summary>
+          <p data-gu="દરેક મીટિંગ માટે હાજરી અને હપ્તા નોંધાય. પૈસા કોની પાસે છે તે દેખાય, અને ખજાનચીને સોંપાય એટલે તેમના ખાતે ગણાય.">Each Mandal day records attendance and installments. You can see who holds the money, and once it is handed over it counts with the treasurer.</p>
+        </details>
+        <details class="reveal">
+          <summary data-gu="અમારી માહિતી કોણ જોઈ શકે?">Who can see our data?</summary>
+          <p data-gu="ફક્ત તમારા સમાજના લૉગ ઇન કરેલા સભ્યો, તેમની ભૂમિકા પ્રમાણે. દરેક ફેરફાર પ્રવૃત્તિ લોગમાં નોંધાય છે.">Only your Samaj's signed-in members, according to their role. Every change is kept in an activity log.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CTA ── -->
+  <section id="contact">
+    <div class="wrap">
+      <div class="cta reveal">
+        <img src="icon.svg" alt="" width="64" height="64">
+        <h2 data-gu="તમારા સમાજને એક સાથે લાવો">Bring your Samaj together</h2>
+        <p class="sub" data-gu="તમારા સમાજ, મંડળ કે પરિવાર માટે પરિવાર એપ વિશે અમારી સાથે વાત કરો.">Talk to us about Parivar for your community, Mandal or family.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://qwerytechnolabs.com" target="_blank" rel="noopener">
+            <span data-gu="Qwery Technolabs નો સંપર્ક કરો">Contact Qwery Technolabs</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#features" data-gu="ફરી સુવિધાઓ જુઓ">See the features</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon.svg" alt="" width="30" height="30"><span data-gu="પરિવાર">Parivar</span></a>
+    <span><span data-gu="ડિઝાઇન અને ડેવલપમેન્ટ:">Designed and developed by</span> <a class="dev" href="https://qwerytechnolabs.com" target="_blank" rel="noopener">Qwery Technolabs</a></span>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    root.classList.add('js');
+
+    // Language: English text is in the page, Gujarati in data-gu. ?lang=gu|en, else the remembered choice.
+    var TITLES = { en: document.title, gu: 'પરિવાર — આપણો સમાજ, એક સાથે એક એપમાં' };
+    var nodes = document.querySelectorAll('[data-gu]');
+    nodes.forEach(function (el) { el.setAttribute('data-en', el.innerHTML); });
+    function setLang(lang) {
+      nodes.forEach(function (el) { el.innerHTML = el.getAttribute(lang === 'gu' ? 'data-gu' : 'data-en'); });
+      root.lang = lang;
+      document.title = TITLES[lang];
+      document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+      try { localStorage.setItem('parivar-landing-lang', lang); } catch (e) {}
+    }
+    var initial = 'en';
+    try {
+      var q = new URLSearchParams(location.search).get('lang');
+      initial = q === 'gu' || q === 'en' ? q : (localStorage.getItem('parivar-landing-lang') || 'en');
+    } catch (e) {}
+    if (initial === 'gu') setLang('gu');
+    document.querySelectorAll('.lang button').forEach(function (b) {
+      b.addEventListener('click', function () { setLang(b.dataset.lang); });
+    });
+
+    // Mobile menu
+    var btn = document.querySelector('.menu-btn');
+    var menu = document.getElementById('mobile-nav');
+    btn.addEventListener('click', function () {
+      var open = menu.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+    menu.addEventListener('click', function (e) {
+      if (e.target.closest('a')) { menu.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+    });
+
+    // Reveal on scroll
+    var items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) { items.forEach(function (el) { el.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    items.forEach(function (el) { io.observe(el); });
+  })();
+</script>
+</body>
+</html>
