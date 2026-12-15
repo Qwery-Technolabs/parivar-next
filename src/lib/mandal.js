@@ -30,13 +30,14 @@ export async function canRunMandal(user, campaign) {
 /**
  * The Mandal's schedules (its meetings — one per Mandal day, "21 Oct 2026 - Mandal"), newest first, with whether money is collected and how much, and who it is
  * for: everyone (audience 'all', or older meetings without one) or the chosen members (`invited`),
- * archived (money in, closed: no more changes) and who holds its money (`holder`).
+ * archived (money in, closed: no more changes), who holds its money (`holder`) and whose home it is at (`host`, with
+ * `pin` 'lat,lng' when that home is on the map; null = another place, in `location`).
  */
 export async function mandalMeetings(campaignId, defaultInstallment) {
     // Four lookups side by side, each found by the Mandal (not by the schedule ids) — one round trip
     // to the database instead of four in a row.
     const ofMandal = `JOIN events_list e ON e.id = m.event_id AND e.event_type = 'meeting' AND e.campaign_id = :campaignId`;
-    const [rows, metaRows, holderRows, att] = await Promise.all([
+    const [rows, metaRows, personRows, att] = await Promise.all([
         query(
             `SELECT id, title, title_local, start_date, start_time, location FROM events_list
               WHERE event_type = 'meeting' AND campaign_id = :campaignId ORDER BY start_date DESC, start_time DESC LIMIT 100`,
@@ -47,10 +48,14 @@ export async function mandalMeetings(campaignId, defaultInstallment) {
               WHERE m.meta_key IN ('collect', 'installment', 'audience', 'archived', 'held_by', 'handed_over')`,
             { campaignId },
         ),
-        // Who keeps the money collected at each schedule (events_listmeta held_by = a user id).
+        // Who keeps the money collected at each schedule (events_listmeta held_by = a user id), and who hosts it (host_id).
         query(
-            `SELECT m.event_id, u.id, u.full_name, u.full_name_local FROM events_listmeta m ${ofMandal}
-               JOIN users_list u ON u.id = CAST(m.meta_value AS UNSIGNED) WHERE m.meta_key = 'held_by'`,
+            `SELECT m.event_id, m.meta_key, u.id, u.full_name, u.full_name_local, la.meta_value AS lat, ln.meta_value AS lng
+               FROM events_listmeta m ${ofMandal}
+               JOIN users_list u ON u.id = CAST(m.meta_value AS UNSIGNED)
+               LEFT JOIN users_listmeta la ON la.user_id = u.id AND la.meta_key = 'home_lat' AND la.meta_value <> ''
+               LEFT JOIN users_listmeta ln ON ln.user_id = u.id AND ln.meta_key = 'home_lng' AND ln.meta_value <> ''
+              WHERE m.meta_key IN ('held_by', 'host_id')`,
             { campaignId },
         ),
         // The chosen people of "selected" schedules.
@@ -62,12 +67,15 @@ export async function mandalMeetings(campaignId, defaultInstallment) {
     ]);
     const meta = {};
     for (const r of metaRows) (meta[r.event_id] ??= {})[r.meta_key] = r.meta_value;
-    const holders = new Map(holderRows.map((h) => [h.event_id, { id: h.id, full_name: h.full_name, full_name_local: h.full_name_local }]));
+    const person = (h) => ({ id: h.id, full_name: h.full_name, full_name_local: h.full_name_local });
+    const holders = new Map(personRows.filter((h) => h.meta_key === 'held_by').map((h) => [h.event_id, person(h)]));
+    const hosts = new Map(personRows.filter((h) => h.meta_key === 'host_id').map((h) => [h.event_id, { ...person(h), pin: pinOf(h) }]));
     return rows.map((r) => ({
         ...r,
         everyone: meta[r.id]?.audience !== 'selected',
         archived: meta[r.id]?.archived === '1',
         holder: holders.get(r.id) ?? null,
+        host: hosts.get(r.id) ?? null,
         // Its money has been handed to the treasurer (set on the schedule; applies to all its payments).
         handedOver: meta[r.id]?.handed_over === '1',
         invited: att.filter((a) => a.event_id === r.id).map((a) => a.user_id),
@@ -76,15 +84,21 @@ export async function mandalMeetings(campaignId, defaultInstallment) {
     }));
 }
 
+/** 'lat,lng' of a home pin (users_listmeta home_lat / home_lng), or null. */
+const pinOf = (r) => (r.lat && r.lng && Number.isFinite(Number(r.lat)) && Number.isFinite(Number(r.lng)) ? `${Number(r.lat)},${Number(r.lng)}` : null);
+
 /**
  * Members with what they owe and how long they have been away.
- * @returns {Promise<Array<{ id, full_name, full_name_local, phone, joined, due: number, paid: number, missed: number, daysAway: number|null, lastPresent: string|null }>>}
+ * @returns {Promise<Array<{ id, full_name, full_name_local, phone, joined, due: number, paid: number, missed: number, missedTotal: number, daysAway: number|null, lastPresent: string|null, pin: string|null }>>}
  */
 export async function mandalMembers(campaignId, meetings, today) {
     const [members, marks] = await Promise.all([
         query(
-            `SELECT u.id, u.full_name, u.full_name_local, u.phone, DATE(s.created_at) AS joined
+            `SELECT u.id, u.full_name, u.full_name_local, u.middle_name, u.middle_name_local, u.gender, u.phone, DATE(s.created_at) AS joined,
+                    la.meta_value AS lat, ln.meta_value AS lng
                FROM fundraise_subscribers s JOIN users_list u ON u.id = s.user_id
+               LEFT JOIN users_listmeta la ON la.user_id = u.id AND la.meta_key = 'home_lat' AND la.meta_value <> ''
+               LEFT JOIN users_listmeta ln ON ln.user_id = u.id AND ln.meta_key = 'home_lng' AND ln.meta_value <> ''
               WHERE s.campaign_id = :campaignId ORDER BY u.full_name`,
             { campaignId },
         ),
@@ -115,7 +129,10 @@ export async function mandalMembers(campaignId, meetings, today) {
             due: Math.max(0, Math.round((owed - paid) * 100) / 100),
             paid,
             missed,
+            // All the meetings they did not come to, in a row or not.
+            missedTotal: theirs.filter((e) => !mine.get(e.id)?.present).length,
             lastPresent,
+            pin: pinOf(m),
             daysAway: missed ? day(lastPresent ?? theirs[0]?.start_date ?? m.joined) : null,
         };
     });

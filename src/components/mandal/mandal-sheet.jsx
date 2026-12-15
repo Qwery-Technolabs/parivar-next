@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { selectInput, textInput } from '@/components/ui/field';
 import { money } from '@/lib/format';
 import { useT } from '@/lib/i18n/client';
+import { schedulePlace } from '@/lib/mandal-host';
 import PendingList from './pending-list';
 
 const MODES = ['cash', 'upi', 'bank', 'cheque', 'other'];
@@ -146,7 +147,9 @@ export default function MandalSheet({
                     <DialogHeader className={canEdit && !editing ? 'pr-14' : ''}>
                         <DialogTitle className="text-base font-semibold text-primary">{t('mandal.sheetTitle')}</DialogTitle>
                         <DialogDescription className="text-xs text-ink-gray">
-                            {[meeting.title_local && locale !== 'en' ? meeting.title_local : meeting.title, meeting.location].filter(Boolean).join(' · ')}
+                            {[meeting.title_local && locale !== 'en' ? meeting.title_local : meeting.title, schedulePlace(meeting, locale)]
+                                .filter(Boolean)
+                                .join(' · ')}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-3">

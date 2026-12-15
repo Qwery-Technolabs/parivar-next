@@ -13,7 +13,7 @@ import ScheduleDialog from './schedule-dialog';
  * Kebab on a Mandal schedule: Edit (date, place, amount, who keeps the money) and Archive; an archived
  * one: Restore, or Delete permanently (only while nothing was received — with money it stays archived).
  */
-export default function ScheduleActions({ campaignId, schedule, received, members, defaultInstallment, today }) {
+export default function ScheduleActions({ campaignId, schedule, received, members, hosts, defaultInstallment, today }) {
     const { t } = useT();
     const [pending, startTransition] = useTransition();
     const [editKey, setEditKey] = useState(0);
@@ -114,6 +114,7 @@ export default function ScheduleActions({ campaignId, schedule, received, member
                     campaignId={campaignId}
                     schedule={schedule}
                     members={members}
+                    hosts={hosts}
                     defaultInstallment={defaultInstallment}
                     today={today}
                     trigger={({ open }) => <OpenOnMount open={open} />}

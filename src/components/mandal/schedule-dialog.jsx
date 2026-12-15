@@ -8,6 +8,7 @@ import FormDialog from '@/components/ui/form-dialog';
 import FormPart from '@/components/ui/form-part';
 import Switch from '@/components/ui/switch';
 import { useT } from '@/lib/i18n/client';
+import PlaceField from './place-field';
 
 /**
  * "Money kept by": type to search (English or Gujarati name) among the Mandal's group (and its members) — plus the
@@ -49,10 +50,15 @@ function KeeperField({ members, initial, fieldError }) {
  * New / edit one Mandal schedule ("21 Oct 2026 - Mandal"): date, place, whether money is collected
  * that day and how much per member (set HERE, not on the attendance sheet), and who keeps it — a new
  * schedule starts with `defaultKeeper` (the last schedule's keeper, else the treasurer).
+ * `hosts`: whose home it can be at — the Mandal's members with when they hosted (PlaceField).
  * `members`: the keeper choices — the Mandal's group's active people (+ its members): [{ id, full_name, full_name_local }].
  */
-export default function ScheduleDialog({ campaignId, schedule = null, members, defaultInstallment, defaultKeeper = null, today, trigger }) {
+export default function ScheduleDialog({ campaignId, schedule = null, members, hosts = [], defaultInstallment, defaultKeeper = null, today, trigger }) {
     const { t } = useT();
+    const [place, setPlace] = useState({ host_id: schedule?.host ? String(schedule.host.id) : '', location: schedule?.location ?? '' });
+    // A host who has left the Mandal stays choosable on their own schedule.
+    const left =
+        schedule?.host && !hosts.some((h) => h.id === schedule.host.id) ? { ...schedule.host, last: null, next: null, pin: Boolean(schedule.host.pin) } : null;
     const [collect, setCollect] = useState(schedule ? Boolean(schedule.collect) : true);
     // Its money handed to the treasurer — set here for the whole schedule (not on each payment).
     const [handed, setHanded] = useState(Boolean(schedule?.handedOver));
@@ -82,7 +88,7 @@ export default function ScheduleDialog({ campaignId, schedule = null, members, d
                 <div className="space-y-3">
                     <div className="grid gap-3 sm:grid-cols-2">
                         <input type="hidden" name="collect" value={collect ? '1' : '0'} />
-                        {/* Row 1: collect? + amount per member · row 2: date + place. */}
+                        {/* Row 1: collect? + amount per member · row 2: date · row 3: place (a member's home, or another place). */}
                         <div>
                             <p className="mb-1 text-xs font-medium text-ink-gray">{t('mandal.collect')}</p>
                             <div role="radiogroup" className="inline-flex rounded-md bg-surface-bggray/70 p-0.5">
@@ -116,7 +122,7 @@ export default function ScheduleDialog({ campaignId, schedule = null, members, d
                         ) : (
                             <div className="hidden sm:block" aria-hidden />
                         )}
-                        <Field label={t('common.date')} error={fieldError('start_date')} required>
+                        <Field label={t('common.date')} error={fieldError('start_date')} required className="sm:col-span-2">
                             <input
                                 type="date"
                                 name="start_date"
@@ -125,9 +131,11 @@ export default function ScheduleDialog({ campaignId, schedule = null, members, d
                                 className={`${textInput(!!fieldError('start_date'))} w-full`}
                             />
                         </Field>
-                        <Field label={t('fundraise.place')}>
-                            <input name="location" maxLength={200} defaultValue={schedule?.location ?? ''} className={`${textInput()} w-full`} />
-                        </Field>
+                        <div className="min-w-0 sm:col-span-2">
+                            <input type="hidden" name="host_id" value={place.host_id} />
+                            <input type="hidden" name="location" value={place.location} />
+                            <PlaceField hosts={left ? [left, ...hosts] : hosts} value={place} onChange={setPlace} error={fieldError('host_id')} />
+                        </div>
                     </div>
                     {/* Holding — like the contribution form's: who keeps the money, and has it reached the treasurer (one row). */}
                     <FormPart title={t('fundraise.parts.holding')} icon={HandCoins}>

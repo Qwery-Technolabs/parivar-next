@@ -224,7 +224,7 @@ export default function CampaignForm({
                         </Panel>
                     )}
                     {/* A Mandal's days: added / edited / archived here and saved with the form. */}
-                    {mandal && <SchedulesEditor initial={mandalSchedules} people={mandalPeople} today={today} />}
+                    {mandal && <SchedulesEditor initial={mandalSchedules} people={mandalPeople} memberIds={mandalMemberIds} today={today} />}
                     {/* A Mandal: its group's people only — no audience rules. */}
                     {!mandal && (
                         <Panel title={t('fundraise.audience.title')}>

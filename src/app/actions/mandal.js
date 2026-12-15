@@ -242,7 +242,8 @@ export async function saveMandalMeeting(prev, fd) {
 /**
  * New / edit a schedule: date, place, amount per person and who keeps the money. Saved as the
  * Mandal's meeting "<date> - Mandal" for everyone in it (members who join later are added too),
- * collecting that amount. Fields: campaign_id, event_id?, start_date, location, installment, held_by.
+ * collecting that amount. Fields: campaign_id, event_id?, start_date, host_id (at a member's home) or
+ * location (another place), installment, held_by.
  */
 export async function saveMandalSchedule(prev, fd) {
     const actor = await getCurrentUser();
@@ -250,7 +251,18 @@ export async function saveMandalSchedule(prev, fd) {
     if (!actor || !campaign || !(await canRunMandal(actor, campaign))) return FORBIDDEN;
     const eventId = id(fd, 'event_id');
     const day = date(fd, 'start_date');
-    const place = strOrNull(fd, 'location', 200);
+    // At a member's home: the host (a member of the Mandal or its group); their name is then the place text.
+    const hostId = id(fd, 'host_id');
+    const eventHost = hostId && eventId ? Number((await getMeta('events_list', eventId)).host_id) === hostId : false;
+    const host = hostId
+        ? await queryOne(
+              `SELECT id, full_name, full_name_local FROM users_list
+                WHERE id = :hostId AND (:kept = 1 OR id IN (SELECT user_id FROM fundraise_subscribers WHERE campaign_id = :c)
+                   OR id IN (SELECT user_id FROM admin_group_members WHERE group_id = :g))`,
+              { hostId, kept: eventHost ? 1 : 0, c: campaign.id, g: campaign.group_id ?? 0 },
+          )
+        : null;
+    const place = host ? host.full_name : strOrNull(fd, 'location', 200);
     // Collect money this time? (default yes) — and how much per member — are set on the schedule.
     const collect = fd.get('collect') !== '0';
     const rawAmount = str(fd, 'installment', 12);
@@ -260,6 +272,7 @@ export async function saveMandalSchedule(prev, fd) {
     const handed = fd.get('handed_over') === '1';
     const fieldErrors = {};
     if (!day) fieldErrors.start_date = 'meetings.errors.date';
+    if (hostId && !host) fieldErrors.host_id = 'mandal.errors.host';
     if (collect && (!Number.isFinite(installment) || installment <= 0)) fieldErrors.installment = 'mandal.errors.amount';
     if (
         heldBy &&
@@ -317,6 +330,7 @@ export async function saveMandalSchedule(prev, fd) {
                 collect: collect ? '1' : '0',
                 installment: amount,
                 held_by: heldBy ? String(heldBy) : '',
+                host_id: host ? String(host.id) : '',
                 handed_over: handed ? '1' : '',
                 ...(eventId ? {} : { audience: 'all' }),
             },
@@ -344,7 +358,14 @@ export async function saveMandalSchedule(prev, fd) {
             members.map((m) => m.user_id),
             {
                 type: collect ? 'fundraise.mandal_collect' : 'fundraise.mandal_meeting',
-                data: { title: campaign.title, title_local: campaign.title_local, date: day, place, amount: collect ? Number(amount) : null },
+                data: {
+                    title: campaign.title,
+                    title_local: campaign.title_local,
+                    date: day,
+                    place,
+                    place_local: host?.full_name_local ?? null,
+                    amount: collect ? Number(amount) : null,
+                },
                 link: `/mandal/${campaign.id}`,
                 actorId: actor.id,
             },

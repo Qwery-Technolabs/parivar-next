@@ -14,7 +14,7 @@ import ScheduleDialog from './schedule-dialog';
  * (view only), its PDF — and, for those who run the Mandal (`manage`), Edit and Archive (an archived one: Restore).
  * Deleting stays on About → Schedules. The sheet and the edit dialog live OUTSIDE the menu — a menu
  * unmounts when it closes, which would take a dialog with it — and open from the items.
- * `sheet`: the MandalSheet props; `manage`: { campaignId, schedule, members, defaultInstallment, today } | null.
+ * `sheet`: the MandalSheet props; `manage`: { campaignId, schedule, members, hosts, defaultInstallment, today } | null.
  */
 export default function ScheduleRowMenu({ pdfHref, sheet = null, manage = null }) {
     const { t } = useT();
@@ -89,6 +89,7 @@ export default function ScheduleRowMenu({ pdfHref, sheet = null, manage = null }
                     campaignId={manage.campaignId}
                     schedule={manage.schedule}
                     members={manage.members}
+                    hosts={manage.hosts}
                     defaultInstallment={manage.defaultInstallment}
                     today={manage.today}
                     trigger={({ open }) => <OpenOnMount open={open} />}

@@ -85,6 +85,8 @@ export async function saveMeeting(prev, fd) {
         }
         // 'all' keeps inviting people who join later (syncEveryoneMeetings); 'selected' is a fixed list.
         await setMeta('events_list', id, { description: agenda, audience: invite }, q);
+        // A Mandal schedule at a member's home (lib/mandal-host): another place typed here is no longer that home.
+        if (existing && (existing.location ?? null) !== place) await setMeta('events_list', id, { host_id: '' }, q);
         // Keep the RSVPs of people who stay invited; add the new ones; drop the removed.
         for (const uid of chosen) {
             await q('INSERT IGNORE INTO events_attendees (event_id, user_id) VALUES (:id, :uid)', { id, uid });

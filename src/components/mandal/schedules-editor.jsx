@@ -6,17 +6,19 @@ import { Field, selectInput, textInput } from '@/components/ui/field';
 import { KebabMenu, MenuItem, MenuSeparator } from '@/components/ui/popover';
 import { money } from '@/lib/format';
 import { useT } from '@/lib/i18n/client';
+import { hostHistory } from '@/lib/mandal-host';
+import PlaceField from './place-field';
 
 /**
  * The Mandal form's Schedules card: one row per Mandal day ("21 Oct 2026 - Mandal"), with place,
  * amount per person and who keeps the money. Rows live in state and post WITH the campaign form
- * (sch_id[], sch_date[], sch_place[], sch_amount[], sch_holder[], sch_archived[]) — the editor
+ * (sch_id[], sch_date[], sch_place[], sch_host[], sch_amount[], sch_holder[], sch_archived[]) — the editor
  * dialog has no <form> of its own, so nothing nests. Kebab: Edit; Archive once money came in, or
  * Delete while nothing was received; an archived row can only be restored. The server re-checks.
- * `initial`: [{ id, start_date, location, installment, holder: {id}|null, archived, received }].
- * `people`: who may keep the money — [{ id, full_name, full_name_local }].
+ * `initial`: [{ id, start_date, location, installment, holder: {id}|null, host: {id}|null, archived, received }].
+ * `people`: who may keep the money — [{ id, full_name, full_name_local }]; `memberIds`: those in the Mandal (its homes).
  */
-export default function SchedulesEditor({ initial = [], people = [], today }) {
+export default function SchedulesEditor({ initial = [], people = [], memberIds = null, today }) {
     const { t, locale } = useT();
     const [rows, setRows] = useState(() =>
         initial.map((s) => ({
@@ -24,6 +26,7 @@ export default function SchedulesEditor({ initial = [], people = [], today }) {
             id: s.id,
             start_date: s.start_date,
             location: s.location ?? '',
+            host_id: s.host?.id ? String(s.host.id) : '',
             installment: String(s.installment ?? ''),
             held_by: s.holder?.id ? String(s.holder.id) : '',
             archived: Boolean(s.archived),
@@ -44,13 +47,22 @@ export default function SchedulesEditor({ initial = [], people = [], today }) {
             new Date(Date.UTC(y, m - 1, day)),
         );
     };
+    // Homes to choose from: the Mandal's members, with when each hosted (from these rows, unsaved ones too).
+    const hosted = hostHistory(
+        rows.map((r) => ({ start_date: r.start_date, hostId: r.host_id })),
+        today,
+    );
+    const inMandal = memberIds ? new Set(memberIds.map(String)) : null;
+    const hosts = people
+        .filter((p) => !inMandal || inMandal.has(String(p.id)) || String(p.id) === editing?.host_id)
+        .map((p) => ({ ...p, last: hosted[p.id]?.last ?? null, next: hosted[p.id]?.next ?? null }));
     const sorted = [...rows].sort((a, b) => b.start_date.localeCompare(a.start_date));
 
     const openNew = () => {
         // The last amount is the usual one.
         const last = sorted[0];
         setError(null);
-        setEditing({ start_date: today, location: '', installment: last?.installment ?? '', held_by: last?.held_by ?? '' });
+        setEditing({ start_date: today, location: '', host_id: '', installment: last?.installment ?? '', held_by: last?.held_by ?? '' });
     };
     const save = () => {
         const amount = Number(editing.installment);
@@ -80,6 +92,7 @@ export default function SchedulesEditor({ initial = [], people = [], today }) {
                         <input type="hidden" name="sch_id" value={r.id ?? ''} />
                         <input type="hidden" name="sch_date" value={r.start_date} />
                         <input type="hidden" name="sch_place" value={r.location} />
+                        <input type="hidden" name="sch_host" value={r.host_id} />
                         <input type="hidden" name="sch_amount" value={r.installment} />
                         <input type="hidden" name="sch_holder" value={r.held_by} />
                         <input type="hidden" name="sch_archived" value={r.archived ? '1' : ''} />
@@ -104,7 +117,7 @@ export default function SchedulesEditor({ initial = [], people = [], today }) {
                                     </p>
                                     <p className="text-xs text-ink-gray tabular-nums">
                                         {[
-                                            r.location,
+                                            (r.host_id && holderName(r.host_id)) || r.location,
                                             t('mandal.perPersonAmount', { amount: money(r.installment) }),
                                             r.held_by && holderName(r.held_by) ? t('mandal.moneyWith', { name: holderName(r.held_by) }) : null,
                                         ]
@@ -200,15 +213,10 @@ export default function SchedulesEditor({ initial = [], people = [], today }) {
                                         className={`${textInput()} w-full tabular-nums`}
                                     />
                                 </Field>
-                                {/* Just text — someone's home, an office, anywhere; not kept as a place suggestion. */}
-                                <Field label={t('fundraise.place')}>
-                                    <input
-                                        maxLength={200}
-                                        value={editing.location}
-                                        onChange={(e) => setEditing((s) => ({ ...s, location: e.target.value }))}
-                                        className={`${textInput()} w-full`}
-                                    />
-                                </Field>
+                                {/* A member's home, or any other place (just text — not kept as a place suggestion). */}
+                                <div className="min-w-0 sm:col-span-2">
+                                    <PlaceField hosts={hosts} value={editing} onChange={(v) => setEditing((s) => ({ ...s, ...v }))} />
+                                </div>
                                 <Field label={t('mandal.moneyWithLabel')} hint={t('mandal.moneyWithHint')}>
                                     <select
                                         value={editing.held_by}

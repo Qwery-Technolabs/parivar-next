@@ -1,5 +1,6 @@
 import { date, money } from '@/lib/format';
 import { localized } from '@/lib/i18n/config';
+import { schedulePlace } from '@/lib/mandal-host';
 
 /**
  * A Mandal's schedules as sheets (server component, no hooks): per schedule its date, place, amount per
@@ -28,7 +29,7 @@ export default function MandalScheduleSheets({ shown, show = 'all', t, locale })
                                 <p className="print-keep-next mb-2 text-xs text-ink-gray tabular-nums">
                                     {[
                                         show !== 'all' ? t(show === 'present' ? 'mandal.onlyPresent' : 'mandal.onlyAbsent') : null,
-                                        e.location,
+                                        schedulePlace(e, locale),
                                         e.collect ? t('mandal.perPersonAmount', { amount: money(e.installment) }) : t('mandal.notCollecting'),
                                         e.holder ? t('mandal.moneyWith', { name: name(e.holder) }) : null,
                                     ]

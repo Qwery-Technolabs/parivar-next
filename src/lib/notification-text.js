@@ -11,7 +11,8 @@ export function notificationText(n, t, locale) {
     const vars = { ...d };
     // Optional parts carry their own separator, so a missing value leaves no dangling comma.
     vars.city = d.city ? `, ${d.city}` : '';
-    vars.place = d.place ? ` · ${d.place}` : '';
+    const place = (locale !== 'en' && d.place_local) || d.place; // a host's name, in the reader's language
+    vars.place = place ? ` · ${place}` : '';
     vars.time = d.time ? `, ${fmtTime(d.time)}` : '';
     if (d.date) vars.date = fmtDate(d.date, locale);
     if (d.amount != null) vars.amount = money(d.amount);

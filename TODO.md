@@ -475,6 +475,9 @@ Everything asked for, so nothing is forgotten. [x] = built, [ ] = pending.
 - [x] Relation tag also on a search (phones); "Relatives of" searches the whole app (inactive + late too, 50 results)
 - [x] Mandal Holdings: money follows the schedule's keeper (changing the keeper on a schedule moved the badge but not the About card totals)
 - [x] Mandal schedule "Money kept by": chosen from the Mandal's group (66), not only its members (35)
+- [x] Mandal at a member's home: schedule place picks the host (or another place), in turn order with when they last hosted; Directions to the home
+- [x] Mandal Members card: "Last Mandal at their home", Directions, and sorting (name, father's name, meetings missed, turn to host, hosted recently, pending)
+- [x] `.dev/`: scripts/run.cmd + run.sh (dev / prod / demo database / stop, frees a busy port) and docs/ (third parties that need keys: Vercel, Web Push)
 - [x] Promo landing page: public/html/landing/index.html (pure HTML/CSS/JS, app fonts Geist + Noto Sans Gujarati, EN/ગુજરાતી switch, brand navy + orange, blue logo icon.svg #1d4ed8 — portable to another website)
 - [x] Remind notifications asks in the app's own pop-up (components/ui/confirm-dialog), not the browser confirm
 - [x] Settings → Family tree: ⓘ beside each number label explains it (with the saved value and an example)

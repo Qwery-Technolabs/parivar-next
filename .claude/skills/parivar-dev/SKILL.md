@@ -563,6 +563,13 @@ implement it and record the rule here (or in parivar-design / parivar-db).
   installment, meta held_by = who keeps that day's money, picked from the Mandal's GROUP's active people + its members — buildMandal keepers, not only the Mandal's members; audience 'all'). Kebab: Edit; Archive (meta archived '1',
   money in — sheet locked) or Delete (only while nothing received); archived → Restore. Income per schedule, expenses
   common (Money tab); "Who has the money" = schedule collections summed per held_by, minus common expenses = balance.
+  **Place = a member's home by default** (PlaceField, components/mandal/place-field.jsx: "Member's home" | "Other place"; used by the
+  schedule dialog and SchedulesEditor). events_listmeta host_id = the host (a Mandal / group member); events_list.location then holds
+  their name, so calendar, prints and notifications need nothing. Show it with lib/mandal-host `schedulePlace(e, locale)` or
+  <SchedulePlace> (house icon + Directions when `host.pin`), never raw e.location. The list is in turn order (`byTurn`: never hosted,
+  then longest ago, planned last). Editing the place in the Meetings tab clears host_id. About → Members = MandalMembers (client):
+  "Last Mandal at their home", Directions (men's pins only, as on Members), sort: name, father's name, meetings missed (in a row,
+  then total), turn to host, hosted recently, pending — most and least.
   Income = the schedule's "Attendance & money" sheet → contributions (Money tab, print, history). A "Latest Mandal" strip
   on top opens the sheet of the newest non-archived schedule. Pending per member: `unpaidBySchedule` (payments clear the
   oldest dues first) → PendingList shows the last 3 unpaid schedules with dates (+N older), in the sheet and members list.
@@ -604,6 +611,13 @@ Full rules and the Gujarati glossary: the **parivar-i18n** skill.
   node script comparing key paths after every change.
 - `useT()` client / `getT()` server → `{ t, locale, localLang }`. `localized(row, field, locale)`.
 - Plurals: `{ one, other }` + `vars.count`. Dotted notification types use `_` in keys.
+
+## .dev folder
+
+- `.dev/scripts/run.cmd` (Windows) → `run.sh`: the local launcher; all logic is in run.sh (modes dev, prod, demo, stop; `--help`).
+- `.dev/docs/`: few and short (user's rule) — ONLY third parties that need an account or a generated key (now Vercel,
+  Web Push). Each: type (free / paid / open source), where we use it, how to generate the keys, price with the date checked,
+  pros and cons, alternatives. No first-party docs, none for the database or keyless services (fonts, maps, Input Tools). Never real keys.
 
 ## Verification before saying "done"
 

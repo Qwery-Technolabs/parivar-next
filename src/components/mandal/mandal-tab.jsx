@@ -1,12 +1,11 @@
 import { ArrowLeft, FileDown } from 'lucide-react';
 import Link from 'next/link';
-import { addMandalMember } from '@/app/actions/mandal';
-import MandalMemberMenu from '@/components/mandal/member-menu';
-import MandalAddMember from '@/components/mandal/mandal-add-member';
+import MandalMembers from '@/components/mandal/mandal-members';
 import MandalSheet from '@/components/mandal/mandal-sheet';
 import ScheduleActions from '@/components/mandal/schedule-actions';
 import ScheduleRowMenu from '@/components/mandal/schedule-row-menu';
 import ScheduleDialog from '@/components/mandal/schedule-dialog';
+import SchedulePlace from '@/components/mandal/schedule-place';
 import Badge from '@/components/ui/badge';
 import { EmptyRow, TableShell, Td, Th, THead, Tr } from '@/components/ui/table';
 import { Card } from '@/components/shell/page-header';
@@ -15,7 +14,7 @@ import { query, queryOne } from '@/lib/db';
 import { scheduleMoney } from '@/lib/fundraise';
 import { localized } from '@/lib/i18n/config';
 import { allMarks, canRunMandal, isFor, mandalMeetingsOnce, mandalMembersOnce, pendingBefore, syncMandalMembers, unpaidBySchedule } from '@/lib/mandal';
-import PendingList from '@/components/mandal/pending-list';
+import { hostHistory, schedulePlace } from '@/lib/mandal-host';
 
 /**
  * A Mandal, in two places (server components), sharing one data load:
@@ -75,6 +74,21 @@ async function buildMandal({ campaign, user, today, t, locale, section, schedule
         full_name_local: m.full_name_local,
         joined: m.joined,
     }));
+    // Whose home each Mandal was at (the place field's choices, and the Members card).
+    const hosted = hostHistory(
+        meetings.map((e) => ({ start_date: e.start_date, hostId: e.host?.id ?? null })),
+        today,
+    );
+    const { compare } = new Intl.Collator(locale === 'gu' ? ['gu', 'en'] : 'en', { sensitivity: 'base' });
+    const byName = [...members].sort((a, b) => compare(name(a), name(b)));
+    const hosts = members.map((m) => ({
+        id: m.id,
+        full_name: m.full_name,
+        full_name_local: m.full_name_local,
+        last: hosted[m.id]?.last ?? null,
+        next: hosted[m.id]?.next ?? null,
+        pin: Boolean(m.pin),
+    }));
     const rows = meetings.map((e) => {
         const sheet = marks[e.id] ?? {};
         return {
@@ -89,7 +103,9 @@ async function buildMandal({ campaign, user, today, t, locale, section, schedule
     // A schedule as a picker option: its date, and in grey its place · amount per person.
     // (No "Money with …" in a picker — it made the option too long; the keeper shows on the schedule itself.)
     const scheduleHint = (e) =>
-        [e.location, e.collect ? t('mandal.perPersonAmount', { amount: money(e.installment) }) : t('mandal.notCollecting')].filter(Boolean).join(' · ');
+        [schedulePlace(e, locale), e.collect ? t('mandal.perPersonAmount', { amount: money(e.installment) }) : t('mandal.notCollecting')]
+            .filter(Boolean)
+            .join(' · ');
     const scheduleOptions = meetings.map((e) => ({
         value: e.id,
         label: `${date(e.start_date, locale)} - ${t('mandal.word')}`,
@@ -124,9 +140,11 @@ async function buildMandal({ campaign, user, today, t, locale, section, schedule
                         </Badge>
                     )}
                 </p>
+                <div className="text-xs text-ink-gray">
+                    <SchedulePlace schedule={e} locale={locale} t={t} />
+                </div>
                 <p className="text-xs text-ink-gray tabular-nums">
                     {[
-                        e.location,
                         e.collect ? t('mandal.perPersonAmount', { amount: money(e.installment) }) : t('mandal.notCollecting'),
                         e.holder ? t('mandal.moneyWith', { name: name(e.holder) }) : null,
                     ]
@@ -154,7 +172,15 @@ async function buildMandal({ campaign, user, today, t, locale, section, schedule
                 </>
             ) : (
                 canRun && (
-                    <ScheduleActions campaignId={campaign.id} schedule={e} received={got} members={keepers} defaultInstallment={latest || ''} today={today} />
+                    <ScheduleActions
+                        campaignId={campaign.id}
+                        schedule={e}
+                        received={got}
+                        members={keepers}
+                        hosts={hosts}
+                        defaultInstallment={latest || ''}
+                        today={today}
+                    />
                 )
             )}
         </li>
@@ -199,7 +225,9 @@ async function buildMandal({ campaign, user, today, t, locale, section, schedule
                                             </Badge>
                                         )}
                                     </Td>
-                                    <Td className="min-w-40 text-ink-gray">{r.e.location || null}</Td>
+                                    <Td className="min-w-40 text-ink-gray">
+                                        {schedulePlace(r.e, locale) ? <SchedulePlace schedule={r.e} locale={locale} t={t} /> : null}
+                                    </Td>
                                     <Td className="whitespace-nowrap tabular-nums">
                                         {r.e.collect ? money(r.e.installment) : <span className="text-ink-gray">{t('mandal.notCollecting')}</span>}
                                     </Td>
@@ -223,6 +251,7 @@ async function buildMandal({ campaign, user, today, t, locale, section, schedule
                                                           campaignId: campaign.id,
                                                           schedule: r.e,
                                                           members: keepers,
+                                                          hosts,
                                                           defaultInstallment: latest || '',
                                                           today,
                                                       }
@@ -267,10 +296,12 @@ async function buildMandal({ campaign, user, today, t, locale, section, schedule
                             </Badge>
                         )}
                     </p>
-                    {/* Place · money keeper · came — wraps on a phone instead of being cut off. */}
+                    <div className="text-xs text-ink-gray">
+                        <SchedulePlace schedule={chosen.e} locale={locale} t={t} />
+                    </div>
+                    {/* Money keeper · came — wraps on a phone instead of being cut off. */}
                     <p className="text-xs text-ink-gray tabular-nums break-words">
                         {[
-                            chosen.e.location,
                             chosen.e.holder ? t('mandal.moneyWith', { name: name(chosen.e.holder) }) : null,
                             Object.keys(chosen.sheet).length
                                 ? t('mandal.cameCount', {
@@ -293,6 +324,7 @@ async function buildMandal({ campaign, user, today, t, locale, section, schedule
                                   campaignId: campaign.id,
                                   schedule: chosen.e,
                                   members: keepers,
+                                  hosts,
                                   defaultInstallment: latest || '',
                                   today,
                               }
@@ -442,48 +474,29 @@ async function buildMandal({ campaign, user, today, t, locale, section, schedule
                 ))}
             </div>
 
-            {/* Members: fixed height, scrolls inside — a long list never pushes the cards below. */}
-            <Card
-                title={t('mandal.members')}
-                bodyClass="max-h-[26rem] overflow-y-auto"
-                actions={canRun && <MandalAddMember campaignId={campaign.id} action={addMandalMember} exclude={members.map((m) => m.id)} />}
-            >
-                {members.length === 0 ? (
-                    <p className="px-4 py-5 text-sm text-ink-gray">{t('mandal.noMembers')}</p>
-                ) : (
-                    <ul className="divide-y divide-surface-border">
-                        {members.map((m) => (
-                            <li key={m.id} className="flex items-center gap-3 px-4 py-2.5">
-                                <div className="min-w-0 flex-1">
-                                    <Link href={`/members/${m.id}`} className="font-medium text-primary hover:underline">
-                                        {name(m)}
-                                    </Link>
-                                    <p className="text-xs text-ink-gray tabular-nums">
-                                        {m.due > 0 ? (
-                                            <span className="font-semibold text-destructive">{t('mandal.pending', { amount: money(m.due) })}</span>
-                                        ) : (
-                                            t('mandal.upToDate')
-                                        )}
-                                        {m.missed > 0 && (
-                                            <>
-                                                {' · '}
-                                                <span className="text-amber-800">
-                                                    {t('mandal.missed', { count: m.missed })}
-                                                    {' · '}
-                                                    {m.lastPresent ? t('mandal.lastCame', { count: m.daysAway ?? 0 }) : t('mandal.neverCame')}
-                                                </span>
-                                            </>
-                                        )}
-                                    </p>
-                                    <PendingList items={unpaid[m.id]} />
-                                </div>
-                                {/* ⋮: View profile; Remove (who runs it, added-by-phone members only). */}
-                                <MandalMemberMenu campaignId={campaign.id} member={{ id: m.id, name: name(m) }} canRemove={canRun && !inGroup.has(m.id)} />
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </Card>
+            <MandalMembers
+                campaignId={campaign.id}
+                members={byName.map((m) => ({
+                    id: m.id,
+                    full_name: m.full_name,
+                    full_name_local: m.full_name_local,
+                    middle_name: m.middle_name,
+                    middle_name_local: m.middle_name_local,
+                    due: m.due,
+                    missed: m.missed,
+                    missedTotal: m.missedTotal,
+                    daysAway: m.daysAway,
+                    lastPresent: m.lastPresent,
+                    unpaid: unpaid[m.id],
+                    // Men's homes only, like Members and Nearby homes (a host's home shows on their schedule).
+                    pin: m.gender === 'male' ? m.pin : null,
+                    last: hosted[m.id]?.last ?? null,
+                    next: hosted[m.id]?.next ?? null,
+                    times: hosted[m.id]?.times ?? 0,
+                    canRemove: canRun && !inGroup.has(m.id),
+                }))}
+                canAdd={canRun}
+            />
         </>
     );
     // Schedules are made here; their money is taken on the Savings tab.
@@ -493,7 +506,14 @@ async function buildMandal({ campaign, user, today, t, locale, section, schedule
             bodyClass="max-h-[26rem] overflow-y-auto"
             actions={
                 canRun && (
-                    <ScheduleDialog campaignId={campaign.id} members={keepers} defaultInstallment={latest || ''} defaultKeeper={defaultKeeper} today={today} />
+                    <ScheduleDialog
+                        campaignId={campaign.id}
+                        members={keepers}
+                        hosts={hosts}
+                        defaultInstallment={latest || ''}
+                        defaultKeeper={defaultKeeper}
+                        today={today}
+                    />
                 )
             }
         >

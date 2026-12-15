@@ -130,15 +130,16 @@ async function planCampaignGroups(user, campaignId, homeId, extraIds) {
 }
 
 /**
- * The Schedules card's rows (sch_id[], sch_date[], sch_place[], sch_amount[], sch_holder[], sch_archived[]).
+ * The Schedules card's rows (sch_id[], sch_date[], sch_place[], sch_host[], sch_amount[], sch_holder[], sch_archived[]).
  * sch_present = the card was on the form (so an empty list means "all removed").
- * @returns {{ present: boolean, rows: Array<{ id: number|null, day: string, place: string|null, amount: number, holder: number|null, archived: boolean }> } | { error: string }}
+ * @returns {{ present: boolean, rows: Array<{ id: number|null, day: string, place: string|null, host: number|null, amount: number, holder: number|null, archived: boolean }> } | { error: string }}
  */
 function readSchedules(fd) {
     if (fd.get('sch_present') !== '1') return { present: false, rows: [] };
     const ids = fd.getAll('sch_id');
     const days = fd.getAll('sch_date');
     const places = fd.getAll('sch_place');
+    const hosts = fd.getAll('sch_host');
     const amounts = fd.getAll('sch_amount');
     const holders = fd.getAll('sch_holder');
     const archived = fd.getAll('sch_archived');
@@ -155,6 +156,7 @@ function readSchedules(fd) {
                 String(places[i] ?? '')
                     .trim()
                     .slice(0, 200) || null,
+            host: Number(hosts[i]) > 0 ? Number(hosts[i]) : null,
             amount: Math.round(amount * 100) / 100,
             holder: Number(holders[i]) > 0 ? Number(holders[i]) : null,
             archived: archived[i] === '1',
@@ -180,19 +182,22 @@ async function writeMandalSchedules(q, campaignId, groupId, rows, userId) {
             )
         ).map((r) => r.id),
     );
-    const people = new Set(
+    const people = new Map(
         (
             await q(
-                'SELECT id FROM users_list WHERE id IN (SELECT user_id FROM fundraise_subscribers WHERE campaign_id = :c UNION SELECT user_id FROM admin_group_members WHERE group_id = :g)',
+                'SELECT id, full_name FROM users_list WHERE id IN (SELECT user_id FROM fundraise_subscribers WHERE campaign_id = :c UNION SELECT user_id FROM admin_group_members WHERE group_id = :g)',
                 { c: campaignId, g: groupId },
             )
-        ).map((r) => r.id),
+        ).map((r) => [r.id, r.full_name]),
     );
     const kept = new Set();
     for (const r of rows) {
         const title = `${formatDate(r.day, 'en')} - Mandal`;
         const titleLocal = `${formatDate(r.day, 'gu')} - મંડળ`;
         const holder = r.holder && people.has(r.holder) ? String(r.holder) : '';
+        // At a member's home: the host, with their name as the place text (calendar, prints, notifications).
+        const host = r.host && people.has(r.host) ? String(r.host) : '';
+        const place = host ? people.get(r.host) : r.place;
         if (r.id && existing.has(r.id)) {
             kept.add(r.id);
             if (archivedNow.has(r.id)) {
@@ -203,7 +208,7 @@ async function writeMandalSchedules(q, campaignId, groupId, rows, userId) {
                 title,
                 titleLocal,
                 day: r.day,
-                place: r.place,
+                place,
                 id: r.id,
             });
             // Collect yes / no is the schedule's own (About → Schedules → edit): left as it is here.
@@ -213,6 +218,7 @@ async function writeMandalSchedules(q, campaignId, groupId, rows, userId) {
                 {
                     installment: String(r.amount),
                     held_by: holder,
+                    host_id: host,
                     archived: r.archived ? '1' : '',
                 },
                 q,
@@ -225,7 +231,7 @@ async function writeMandalSchedules(q, campaignId, groupId, rows, userId) {
                     title,
                     titleLocal,
                     day: r.day,
-                    place: r.place,
+                    place,
                     groupId,
                     c: campaignId,
                     by: userId,
@@ -242,6 +248,7 @@ async function writeMandalSchedules(q, campaignId, groupId, rows, userId) {
                     collect: '1',
                     installment: String(r.amount),
                     held_by: holder,
+                    host_id: host,
                     audience: 'all',
                 },
                 q,

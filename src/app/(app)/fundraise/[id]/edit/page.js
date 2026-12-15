@@ -74,6 +74,7 @@ export default async function EditFundraisePage({ params }) {
             location: e.location,
             installment: e.installment,
             holder: e.holder ? { id: e.holder.id } : null,
+            host: e.host ? { id: e.host.id } : null,
             archived: e.archived,
             received: Object.values(marks[e.id] ?? {}).reduce((s, x) => s + Number(x.paid || 0), 0),
         }));
